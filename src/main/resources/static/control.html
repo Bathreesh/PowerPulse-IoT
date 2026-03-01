@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PowerPulse — ESP8266 Device Control Panel (LED & Buzzer)">
+    <title>Device Control — PowerPulse</title>
+    <link rel="stylesheet" href="/css/dashboard-common.css">
+    <script src="/js/dashboard-common.js"></script>
+    <style>
+        /* Control page extras */
+        .dashboard-title {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 6px;
+        }
+
+        .dashboard-title h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .conn-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 14px;
+            border-radius: 100px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .conn-connected {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .conn-connected::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse-dot 1.5s infinite;
+        }
+
+        .conn-disconnected {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .conn-disconnected::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            background: #ef4444;
+            border-radius: 50%;
+        }
+
+        /* Offline banner */
+        .offline-banner {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px 24px;
+            border-radius: var(--radius-sm);
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--accent-danger);
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .offline-banner.show {
+            display: flex;
+        }
+
+        /* LED visual */
+        .led-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
+            border: 3px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            transition: all 0.5s;
+        }
+
+        .led-preview.led-on {
+            border-color: rgba(139, 92, 246, 0.5);
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.3), 0 0 60px rgba(139, 92, 246, 0.1);
+        }
+
+        /* Brightness percentage */
+        .brightness-pct {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        /* Buzzer active ring */
+        .buzzer-visual {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 0 auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            background: var(--bg-primary);
+            border: 3px solid var(--border-color);
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .buzzer-visual.buzzer-on {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+            box-shadow: 0 0 24px rgba(16, 185, 129, 0.2);
+        }
+
+        .buzzer-visual.buzzer-on::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px solid rgba(16, 185, 129, 0.3);
+            animation: buzzerWave 1.5s infinite;
+        }
+
+        @keyframes buzzerWave {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        /* Preset Buttons */
+        .preset-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .preset-btn {
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+            font-family: 'Inter', sans-serif;
+            transition: all var(--transition);
+        }
+
+        .preset-btn:hover {
+            background: var(--accent-primary);
+            color: #fff;
+            border-color: var(--accent-primary);
+            transform: translateY(-1px);
+        }
+
+        /* Last command status */
+        .command-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            margin-top: 16px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .command-status .cmd-icon {
+            font-size: 1rem;
+        }
+
+        .command-status .cmd-time {
+            margin-left: auto;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-pattern"></div>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <div class="logo-icon">⚡</div>
+            PowerPulse
+        </a>
+        <ul class="navbar-links">
+            <li><a href="/">🏠 Home</a></li>
+            <li><a href="/energy.html">⚡ Energy</a></li>
+            <li><a href="/temperature.html">🌡️ Temperature</a></li>
+            <li><a href="/control.html" class="active">🎛️ Control</a></li>
+        </ul>
+        <div class="navbar-actions">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme"></button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content fade-in">
+        <div class="page-header">
+            <div class="dashboard-title">
+                <h1>🎛️ PowerPulse — ESP8266 Device Control Panel</h1>
+                <span class="conn-badge conn-disconnected" id="connBadge">DISCONNECTED</span>
+            </div>
+            <p style="color:var(--text-secondary); font-size:0.95rem;">Remote LED brightness control and buzzer
+                management via REST API</p>
+        </div>
+
+        <!-- Offline Banner -->
+        <div class="offline-banner" id="offlineBanner">
+            <span>📡</span>
+            <span>Device Disconnected — Controls are disabled until connection is restored</span>
+        </div>
+
+        <!-- Control Cards -->
+        <div class="grid-2" id="controlGrid">
+            <!-- LED Control Card -->
+            <div class="card" id="ledCard">
+                <div class="card-header">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div class="card-icon icon-led">💡</div>
+                        <div>
+                            <div class="card-label">LED Brightness Control</div>
+                            <span class="badge badge-offline" id="ledBadge">Off</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slider-container">
+                    <!-- LED Visual Preview -->
+                    <div class="led-preview" id="ledPreview">💡</div>
+
+                    <div class="slider-value-display" id="ledValueDisplay">0</div>
+                    <div class="brightness-pct" id="ledPctDisplay">0% brightness</div>
+
+                    <input type="range" id="ledSlider" min="0" max="1023" value="0" oninput="onSliderInput(this.value)"
+                        onchange="sendLedBrightness(this.value)">
+                    <div class="slider-labels">
+                        <span>0 (Off)</span>
+                        <span>256</span>
+                        <span>512</span>
+                        <span>768</span>
+                        <span>1023 (Max)</span>
+                    </div>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="preset-row">
+                    <button class="preset-btn" onclick="setPreset(0)">⭘ Off</button>
+                    <button class="preset-btn" onclick="setPreset(256)">25%</button>
+                    <button class="preset-btn" onclick="setPreset(512)">50%</button>
+                    <button class="preset-btn" onclick="setPreset(768)">75%</button>
+                    <button class="preset-btn" onclick="setPreset(1023)">💡 Max</button>
+                </div>
+
+                <!-- Last command -->
+                <div class="command-status" id="ledCmdStatus">
+                    <span class="cmd-icon">📋</span>
+                    <span>No command sent yet</span>
+                    <span class="cmd-time" id="ledCmdTime"></span>
+                </div>
+            </div>
+
+            <!-- Buzzer Control Card -->
+            <div class="card" id="buzzerCard">
+                <div class="card-header">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div class="card-icon icon-buzzer">🔔</div>
+                        <div>
+                            <div class="card-label">Buzzer Control</div>
+                            <span class="badge badge-offline" id="buzzerBadge">Off</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align:center; padding:20px 0;">
+                    <!-- Buzzer visual indicator -->
+                    <div class="buzzer-visual" id="buzzerVisual">🔕</div>
+
+                    <!-- Toggle switch -->
+                    <div class="switch-container">
+                        <span class="switch-label" style="color:var(--text-secondary);">OFF</span>
+                        <button class="switch" id="buzzerSwitch" onclick="toggleBuzzer()"></button>
+                        <span class="switch-label" style="color:var(--text-secondary);">ON</span>
+                    </div>
+
+                    <p style="font-size:0.82rem; color:var(--text-muted); margin-top:16px;">
+                        Toggle the buzzer connected to ESP8266 GPIO pin
+                    </p>
+                </div>
+
+                <!-- Last command -->
+                <div class="command-status" id="buzzerCmdStatus">
+                    <span class="cmd-icon">📋</span>
+                    <span>No command sent yet</span>
+                    <span class="cmd-time" id="buzzerCmdTime"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Bar -->
+        <div class="info-bar" style="margin-top:20px;">
+            <div style="display:flex; align-items:center; gap:16px;">
+                <span>📡 API: POST /api/device/*</span>
+                <span>🔄 Status refresh: 2s</span>
+            </div>
+            <span id="controlTimestamp">Last check: —</span>
+        </div>
+    </main>
+
+    <div class="toast-container"></div>
+
+    <script>
+        let deviceOnline = false;
+
+        function onSliderInput(val) {
+            document.getElementById('ledValueDisplay').textContent = val;
+            document.getElementById('ledPctDisplay').textContent = Math.round(val / 1023 * 100) + '% brightness';
+            updateLedPreview(parseInt(val));
+        }
+
+        function updateLedPreview(val) {
+            const preview = document.getElementById('ledPreview');
+            if (val > 0) {
+                const intensity = val / 1023;
+                preview.classList.add('led-on');
+                preview.style.background = `radial-gradient(circle, rgba(139,92,246,${0.1 + intensity * 0.4}) 0%, transparent 70%)`;
+                preview.style.boxShadow = `0 0 ${20 + intensity * 40}px rgba(139,92,246,${intensity * 0.4})`;
+            } else {
+                preview.classList.remove('led-on');
+                preview.style.background = '';
+                preview.style.boxShadow = '';
+            }
+        }
+
+        async function sendLedBrightness(value) {
+            const result = await postJSON('/api/device/led', { brightness: parseInt(value) });
+            const cmdStatus = document.getElementById('ledCmdStatus');
+            const cmdTime = document.getElementById('ledCmdTime');
+            if (result) {
+                showToast(`LED brightness set to ${value} (${Math.round(value / 1023 * 100)}%)`, 'success');
+                cmdStatus.innerHTML = `<span class="cmd-icon">✅</span><span>Set brightness to ${value}</span><span class="cmd-time">${new Date().toLocaleTimeString()}</span>`;
+                updateUI(result);
+            } else {
+                showToast('Failed to set LED brightness', 'error');
+                cmdStatus.innerHTML = `<span class="cmd-icon">❌</span><span>Failed to set brightness</span><span class="cmd-time">${new Date().toLocaleTimeString()}</span>`;
+            }
+        }
+
+        function setPreset(value) {
+            document.getElementById('ledSlider').value = value;
+            onSliderInput(value);
+            sendLedBrightness(value);
+        }
+
+        async function toggleBuzzer() {
+            const sw = document.getElementById('buzzerSwitch');
+            const isActive = sw.classList.contains('active');
+            const newState = isActive ? 'OFF' : 'ON';
+            const result = await postJSON('/api/device/buzzer', { state: newState });
+            const cmdStatus = document.getElementById('buzzerCmdStatus');
+            if (result) {
+                showToast(`Buzzer turned ${newState}`, 'success');
+                cmdStatus.innerHTML = `<span class="cmd-icon">✅</span><span>Buzzer set to ${newState}</span><span class="cmd-time">${new Date().toLocaleTimeString()}</span>`;
+                updateUI(result);
+            } else {
+                showToast('Failed to toggle buzzer', 'error');
+                cmdStatus.innerHTML = `<span class="cmd-icon">❌</span><span>Failed to toggle buzzer</span><span class="cmd-time">${new Date().toLocaleTimeString()}</span>`;
+            }
+        }
+
+        function updateUI(status) {
+            if (!status) return;
+
+            // Connection status
+            deviceOnline = status.deviceOnline;
+            const connBadge = document.getElementById('connBadge');
+            const offlineBanner = document.getElementById('offlineBanner');
+            connBadge.className = 'conn-badge';
+
+            if (deviceOnline) {
+                connBadge.classList.add('conn-connected');
+                connBadge.textContent = 'CONNECTED';
+                offlineBanner.classList.remove('show');
+                document.getElementById('ledCard').classList.remove('controls-disabled');
+                document.getElementById('buzzerCard').classList.remove('controls-disabled');
+            } else {
+                connBadge.classList.add('conn-disconnected');
+                connBadge.textContent = 'DISCONNECTED';
+                offlineBanner.classList.add('show');
+                document.getElementById('ledCard').classList.add('controls-disabled');
+                document.getElementById('buzzerCard').classList.add('controls-disabled');
+            }
+
+            // LED
+            document.getElementById('ledSlider').value = status.ledBrightness;
+            document.getElementById('ledValueDisplay').textContent = status.ledBrightness;
+            document.getElementById('ledPctDisplay').textContent = Math.round(status.ledBrightness / 1023 * 100) + '% brightness';
+            updateLedPreview(status.ledBrightness);
+
+            const ledBadge = document.getElementById('ledBadge');
+            ledBadge.className = 'badge';
+            if (status.ledBrightness > 0) {
+                ledBadge.classList.add('badge-normal');
+                ledBadge.textContent = '💡 On (' + Math.round(status.ledBrightness / 1023 * 100) + '%)';
+            } else {
+                ledBadge.classList.add('badge-offline');
+                ledBadge.textContent = 'Off';
+            }
+
+            // Buzzer
+            const sw = document.getElementById('buzzerSwitch');
+            const visual = document.getElementById('buzzerVisual');
+            const buzzerBadge = document.getElementById('buzzerBadge');
+            buzzerBadge.className = 'badge';
+
+            if (status.buzzerState === 'ON') {
+                sw.classList.add('active');
+                visual.className = 'buzzer-visual buzzer-on';
+                visual.innerHTML = '🔔';
+                buzzerBadge.classList.add('badge-normal');
+                buzzerBadge.textContent = '🔔 Active';
+            } else {
+                sw.classList.remove('active');
+                visual.className = 'buzzer-visual';
+                visual.innerHTML = '🔕';
+                buzzerBadge.classList.add('badge-offline');
+                buzzerBadge.textContent = 'Off';
+            }
+
+            document.getElementById('controlTimestamp').textContent = 'Last check: ' + new Date().toLocaleTimeString();
+        }
+
+        async function fetchStatus() {
+            const status = await fetchJSON('/api/device/status');
+            if (!status) {
+                document.getElementById('offlineBanner').classList.add('show');
+                const connBadge = document.getElementById('connBadge');
+                connBadge.className = 'conn-badge conn-disconnected';
+                connBadge.textContent = 'DISCONNECTED';
+                return;
+            }
+            updateUI(status);
+        }
+
+        fetchStatus();
+        setInterval(fetchStatus, 2000);
+    </script>
+</body>
+
+</html>

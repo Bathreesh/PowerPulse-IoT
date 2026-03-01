@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PowerPulse — Real-Time Energy Monitoring Dashboard (ESP8266)">
+    <title>Energy Monitoring — PowerPulse</title>
+    <link rel="stylesheet" href="/css/dashboard-common.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="/js/dashboard-common.js"></script>
+    <style>
+        /* Energy page extras */
+        .dashboard-title {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 6px;
+        }
+
+        .dashboard-title h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .dashboard-title .live-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 14px;
+            border-radius: 100px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #10b981;
+        }
+
+        .dashboard-title .live-dot::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse-dot 1.5s infinite;
+        }
+
+        /* Loading skeleton */
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-primary) 25%, var(--bg-card-hover) 50%, var(--bg-primary) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: var(--radius-sm);
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
+        .skeleton-value {
+            width: 120px;
+            height: 48px;
+            display: inline-block;
+        }
+
+        .skeleton-chart {
+            width: 100%;
+            height: 300px;
+        }
+
+        /* Offline overlay */
+        .offline-banner {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px 24px;
+            border-radius: var(--radius-sm);
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--accent-danger);
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .offline-banner.show {
+            display: flex;
+        }
+
+        /* Metric icon style */
+        .metric-icon-lg {
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Threshold bar */
+        .threshold-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            margin-top: 12px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .threshold-bar .threshold-value {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-pattern"></div>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <div class="logo-icon">⚡</div>
+            PowerPulse
+        </a>
+        <ul class="navbar-links">
+            <li><a href="/">🏠 Home</a></li>
+            <li><a href="/energy.html" class="active">⚡ Energy</a></li>
+            <li><a href="/temperature.html">🌡️ Temperature</a></li>
+            <li><a href="/control.html">🎛️ Control</a></li>
+        </ul>
+        <div class="navbar-actions">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme"></button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content fade-in">
+        <div class="page-header">
+            <div class="dashboard-title">
+                <h1>⚡ PowerPulse — Real-Time Energy Monitoring</h1>
+                <span class="live-dot" id="liveDot">LIVE</span>
+            </div>
+            <p style="color:var(--text-secondary); font-size:0.95rem;">Voltage, current & power analytics from ESP8266
+                energy sensors</p>
+        </div>
+
+        <!-- Offline Banner -->
+        <div class="offline-banner" id="offlineBanner">
+            <span>📡</span>
+            <span>Device Offline — Unable to reach API. Retrying...</span>
+        </div>
+
+        <!-- Alert Banner -->
+        <div class="alert-banner alert-danger" id="powerAlert">
+            <span>🚨</span>
+            <span>HIGH POWER ALERT — Power consumption exceeds 1000W threshold!</span>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="grid-3">
+            <!-- Voltage Card -->
+            <div class="card card-voltage" id="voltageCard">
+                <div class="card-header">
+                    <div class="metric-icon-lg" style="background: var(--grad-voltage);">⚡</div>
+                    <span class="badge badge-normal" id="voltageStatus">Normal</span>
+                </div>
+                <div class="card-label">Voltage</div>
+                <div>
+                    <span class="card-value" id="voltageValue"><span class="skeleton skeleton-value"></span></span>
+                    <span class="card-unit" id="voltageUnit" style="display:none;">V</span>
+                </div>
+                <div class="trend-indicator" id="voltageTrend"><span>—</span></div>
+                <div class="threshold-bar">
+                    <span>⚡ Nominal:</span>
+                    <span class="threshold-value">220V AC</span>
+                </div>
+            </div>
+
+            <!-- Current Card -->
+            <div class="card card-current" id="currentCard">
+                <div class="card-header">
+                    <div class="metric-icon-lg" style="background: var(--grad-current);">🔌</div>
+                    <span class="badge badge-normal" id="currentStatus">Normal</span>
+                </div>
+                <div class="card-label">Current</div>
+                <div>
+                    <span class="card-value" id="currentValue"><span class="skeleton skeleton-value"></span></span>
+                    <span class="card-unit" id="currentUnit" style="display:none;">A</span>
+                </div>
+                <div class="trend-indicator" id="currentTrend"><span>—</span></div>
+                <div class="threshold-bar">
+                    <span>🔌 Max Rated:</span>
+                    <span class="threshold-value">30A</span>
+                </div>
+            </div>
+
+            <!-- Power Card -->
+            <div class="card card-power" id="powerCard">
+                <div class="card-header">
+                    <div class="metric-icon-lg" style="background: var(--grad-power);">💡</div>
+                    <span class="badge badge-normal" id="powerStatus">Normal</span>
+                </div>
+                <div class="card-label">Power</div>
+                <div>
+                    <span class="card-value" id="powerValue"><span class="skeleton skeleton-value"></span></span>
+                    <span class="card-unit" id="powerUnit" style="display:none;">W</span>
+                </div>
+                <div class="trend-indicator" id="powerTrend"><span>—</span></div>
+                <div class="threshold-bar">
+                    <span>🚨 Alert Threshold:</span>
+                    <span class="threshold-value">1000W</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-card">
+            <h3>
+                <span>📈</span> Voltage & Power Over Time
+                <span style="margin-left:auto; font-size:0.75rem; font-weight:500; color:var(--text-muted);"
+                    id="chartPoints">0 data points</span>
+            </h3>
+            <div class="chart-container" id="chartWrapper">
+                <canvas id="energyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Info Bar -->
+        <div class="info-bar">
+            <div style="display:flex; align-items:center; gap:16px;">
+                <span>🔄 Auto-refresh: 2s</span>
+                <span>📡 Source: ESP8266</span>
+            </div>
+            <span id="lastUpdated">Last updated: —</span>
+        </div>
+    </main>
+
+    <script>
+        let energyChart = null;
+        let prevData = null;
+        let loaded = false;
+
+        function initChart() {
+            const ctx = document.getElementById('energyChart').getContext('2d');
+            const config = createChartConfig(
+                [],
+                [
+                    makeDataset('Voltage (V)', '#6366f1', []),
+                    makeDataset('Power (W)', '#f59e0b', [])
+                ],
+                'Value'
+            );
+            energyChart = new Chart(ctx, config);
+        }
+
+        function clearSkeletons() {
+            if (loaded) return;
+            loaded = true;
+            document.getElementById('voltageUnit').style.display = '';
+            document.getElementById('currentUnit').style.display = '';
+            document.getElementById('powerUnit').style.display = '';
+        }
+
+        function updateStatusBadge(el, status) {
+            el.className = 'badge';
+            if (status === 'ALERT') {
+                el.classList.add('badge-alert');
+                el.textContent = '⚠ Alert';
+            } else if (status === 'NO_DATA') {
+                el.classList.add('badge-offline');
+                el.textContent = 'No Data';
+            } else {
+                el.classList.add('badge-normal');
+                el.textContent = '✅ Normal';
+            }
+        }
+
+        async function fetchEnergy() {
+            const [latest, history] = await Promise.all([
+                fetchJSON('/api/energy/latest'),
+                fetchJSON('/api/energy/history')
+            ]);
+
+            // Offline check
+            const offlineBanner = document.getElementById('offlineBanner');
+            const liveDot = document.getElementById('liveDot');
+            if (!latest) {
+                offlineBanner.classList.add('show');
+                liveDot.style.background = 'rgba(239,68,68,0.1)';
+                liveDot.style.borderColor = 'rgba(239,68,68,0.2)';
+                liveDot.style.color = '#ef4444';
+                liveDot.textContent = 'OFFLINE';
+                return;
+            }
+            offlineBanner.classList.remove('show');
+            liveDot.style.background = '';
+            liveDot.style.borderColor = '';
+            liveDot.style.color = '';
+            liveDot.textContent = 'LIVE';
+
+            clearSkeletons();
+
+            document.getElementById('voltageValue').textContent = latest.voltage?.toFixed(1) ?? '0.0';
+            document.getElementById('currentValue').textContent = latest.current?.toFixed(2) ?? '0.00';
+            document.getElementById('powerValue').textContent = latest.power?.toFixed(1) ?? '0.0';
+
+            // Status badges
+            updateStatusBadge(document.getElementById('voltageStatus'), latest.status);
+            updateStatusBadge(document.getElementById('currentStatus'), latest.status);
+            updateStatusBadge(document.getElementById('powerStatus'), latest.status);
+
+            // Alert banner
+            document.getElementById('powerAlert').classList.toggle('show', latest.status === 'ALERT');
+
+            // Trend arrows
+            if (prevData) {
+                const vt = getTrend(latest.voltage, prevData.voltage);
+                document.getElementById('voltageTrend').innerHTML = `<span class="${vt.cls}">${vt.icon} ${vt.value || ''}</span>`;
+                const ct = getTrend(latest.current, prevData.current);
+                document.getElementById('currentTrend').innerHTML = `<span class="${ct.cls}">${ct.icon} ${ct.value || ''}</span>`;
+                const pt = getTrend(latest.power, prevData.power);
+                document.getElementById('powerTrend').innerHTML = `<span class="${pt.cls}">${pt.icon} ${pt.value || ''}</span>`;
+            }
+            prevData = latest;
+
+            document.getElementById('lastUpdated').textContent = 'Last updated: ' + formatTimestamp(latest.timestamp);
+
+            // Chart
+            if (history && energyChart) {
+                const labels = history.map(d => formatTimestamp(d.timestamp));
+                energyChart.data.labels = labels;
+                energyChart.data.datasets[0].data = history.map(d => d.voltage);
+                energyChart.data.datasets[1].data = history.map(d => d.power);
+                energyChart.update('none');
+                document.getElementById('chartPoints').textContent = history.length + ' data points';
+            }
+        }
+
+        initChart();
+        fetchEnergy();
+        setInterval(fetchEnergy, 2000);
+    </script>
+</body>
+
+</html>

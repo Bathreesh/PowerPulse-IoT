@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="PowerPulse — Hybrid Edge–Cloud IoT Monitoring Platform. Real-time energy monitoring, temperature tracking, and remote device control using ESP8266 and Spring Boot.">
+    <title>PowerPulse — Hybrid Edge–Cloud IoT Platform</title>
+    <link rel="stylesheet" href="/css/dashboard-common.css">
+    <script src="/js/dashboard-common.js"></script>
+    <style>
+        /* ===== HOME PAGE OVERRIDES ===== */
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 80px 20px 60px;
+            position: relative;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 18px;
+            border-radius: 100px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            color: var(--accent-primary-light);
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            margin-bottom: 24px;
+        }
+
+        .hero-badge::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            animation: pulse-dot 2s infinite;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            line-height: 1.08;
+            margin-bottom: 20px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero h1 .gradient-text {
+            background: linear-gradient(135deg, #6366f1 0%, #06b6d4 50%, #10b981 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            max-width: 640px;
+            margin: 0 auto 36px;
+            line-height: 1.7;
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 28px;
+            border-radius: var(--radius-sm);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: all var(--transition);
+        }
+
+        .btn-primary {
+            background: var(--grad-voltage);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 28px rgba(99, 102, 241, 0.45);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #34d399);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 28px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, #8b5cf6, #ec4899);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-accent:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 28px rgba(139, 92, 246, 0.4);
+        }
+
+        /* Section Headers */
+        .section {
+            padding: 60px 0;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .section-header h2 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin-bottom: 10px;
+        }
+
+        .section-header p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        .section-divider {
+            width: 60px;
+            height: 4px;
+            background: var(--grad-voltage);
+            border-radius: 100px;
+            margin: 0 auto 20px;
+        }
+
+        /* Feature Cards */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            padding: 36px 28px;
+            text-align: center;
+            transition: all var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--shadow-lg), var(--shadow-glow);
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+        }
+
+        .feature-card.feat-energy::before {
+            background: var(--grad-voltage);
+        }
+
+        .feature-card.feat-temp::before {
+            background: var(--grad-temp-normal);
+        }
+
+        .feature-card.feat-control::before {
+            background: linear-gradient(135deg, #8b5cf6, #ec4899);
+        }
+
+        .feature-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #fff;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+
+        .feature-icon::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: inherit;
+            opacity: 0.2;
+            z-index: -1;
+        }
+
+        .feature-card h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .feature-card .feature-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--accent-primary);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: gap var(--transition);
+        }
+
+        .feature-card .feature-link:hover {
+            gap: 10px;
+        }
+
+        /* Architecture Section */
+        .arch-flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 40px 20px;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+        }
+
+        .arch-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 20px 24px;
+            border-radius: var(--radius-md);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            min-width: 120px;
+            transition: all var(--transition);
+        }
+
+        .arch-node:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .arch-node-icon {
+            font-size: 2rem;
+        }
+
+        .arch-node-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .arch-node-sub {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .arch-arrow {
+            font-size: 1.5rem;
+            color: var(--accent-primary);
+            animation: arrowPulse 2s infinite;
+        }
+
+        @keyframes arrowPulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        /* System Status */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .status-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            padding: 24px 20px;
+            text-align: center;
+            transition: all var(--transition);
+        }
+
+        .status-card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .status-card-icon {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .status-card-value {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .status-card-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        .status-online {
+            color: var(--accent-success);
+        }
+
+        .status-offline {
+            color: var(--accent-danger);
+        }
+
+        /* Tech Stack Footer */
+        .footer {
+            border-top: 1px solid var(--border-color);
+            padding: 48px 0 32px;
+            margin-top: 40px;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 36px;
+        }
+
+        .footer-brand h3 {
+            font-size: 1.3rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .footer-brand p {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            max-width: 360px;
+        }
+
+        .footer-col h4 {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .footer-col a {
+            display: block;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.88rem;
+            padding: 4px 0;
+            transition: color var(--transition);
+        }
+
+        .footer-col a:hover {
+            color: var(--accent-primary);
+        }
+
+        .footer-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 24px;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .tech-badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .tech-badge {
+            padding: 4px 12px;
+            border-radius: 100px;
+            background: rgba(99, 102, 241, 0.08);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--accent-primary-light);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .features-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .status-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .footer-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1rem;
+            }
+
+            .hero-actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .arch-flow {
+                flex-direction: column;
+            }
+
+            .arch-arrow {
+                transform: rotate(90deg);
+            }
+
+            .status-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .footer-bottom {
+                flex-direction: column;
+                gap: 12px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-pattern"></div>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <div class="logo-icon">⚡</div>
+            PowerPulse
+        </a>
+        <ul class="navbar-links">
+            <li><a href="/" class="active">🏠 Home</a></li>
+            <li><a href="/energy.html">⚡ Energy</a></li>
+            <li><a href="/temperature.html">🌡️ Temperature</a></li>
+            <li><a href="/control.html">🎛️ Control</a></li>
+        </ul>
+        <div class="navbar-actions">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme"></button>
+        </div>
+    </nav>
+
+    <main class="main-content">
+
+        <!-- ====== HERO SECTION ====== -->
+        <section class="hero fade-in">
+            <div class="hero-badge">HYBRID EDGE–CLOUD IoT PLATFORM</div>
+            <h1>
+                <span class="gradient-text">PowerPulse</span><br>
+                IoT Monitoring & Control
+            </h1>
+            <p class="hero-subtitle">
+                Real-time energy analytics, thermal monitoring, and remote device control — powered by ESP8266, Spring
+                Boot, and cloud infrastructure.
+            </p>
+            <div class="hero-actions">
+                <a href="/energy.html" class="btn btn-primary">⚡ Energy Dashboard</a>
+                <a href="/temperature.html" class="btn btn-success">🌡️ Temperature Dashboard</a>
+                <a href="/control.html" class="btn btn-accent">🎛️ Device Control</a>
+            </div>
+        </section>
+
+        <!-- ====== FEATURES SECTION ====== -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-divider"></div>
+                <h2>Platform Capabilities</h2>
+                <p>Three powerful modules working together for comprehensive IoT monitoring</p>
+            </div>
+            <div class="features-grid">
+                <!-- Energy -->
+                <div class="feature-card feat-energy">
+                    <div class="feature-icon" style="background: var(--grad-voltage);">⚡</div>
+                    <h3>Energy Monitoring</h3>
+                    <p>Track real-time voltage, current, and power consumption with live charts, trend indicators, and
+                        automatic threshold alerts when power exceeds safe limits.</p>
+                    <a href="/energy.html" class="feature-link">Open Dashboard →</a>
+                </div>
+                <!-- Temperature -->
+                <div class="feature-card feat-temp">
+                    <div class="feature-icon" style="background: var(--grad-temp-normal);">🌡️</div>
+                    <h3>Temperature Monitoring</h3>
+                    <p>Monitor DS18B20 sensor readings with thermometer visualization, color-coded status levels (Normal
+                        / Warning / Overheat), and min/max tracking over time.</p>
+                    <a href="/temperature.html" class="feature-link">Open Dashboard →</a>
+                </div>
+                <!-- Control -->
+                <div class="feature-card feat-control">
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #8b5cf6, #ec4899);">🎛️</div>
+                    <h3>Device Control</h3>
+                    <p>Remotely adjust LED brightness via PWM slider (0–1023) and toggle buzzer ON/OFF with instant
+                        feedback, connection status, and offline protection.</p>
+                    <a href="/control.html" class="feature-link">Open Dashboard →</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====== ARCHITECTURE SECTION ====== -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-divider"></div>
+                <h2>System Architecture</h2>
+                <p>Edge-to-cloud data pipeline from sensor to dashboard</p>
+            </div>
+            <div class="arch-flow">
+                <div class="arch-node">
+                    <div class="arch-node-icon">📟</div>
+                    <div class="arch-node-label">ESP8266</div>
+                    <div class="arch-node-sub">Sensors &amp; Actuators</div>
+                </div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">
+                    <div class="arch-node-icon">📡</div>
+                    <div class="arch-node-label">WiFi</div>
+                    <div class="arch-node-sub">HTTP / JSON</div>
+                </div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">
+                    <div class="arch-node-icon">🖥️</div>
+                    <div class="arch-node-label">Spring Boot</div>
+                    <div class="arch-node-sub">REST API Backend</div>
+                </div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">
+                    <div class="arch-node-icon">☁️</div>
+                    <div class="arch-node-label">AWS Cloud</div>
+                    <div class="arch-node-sub">EC2 Deployment</div>
+                </div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">
+                    <div class="arch-node-icon">📊</div>
+                    <div class="arch-node-label">Web Dashboard</div>
+                    <div class="arch-node-sub">Real-Time UI</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====== SYSTEM STATUS SECTION ====== -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-divider"></div>
+                <h2>Live System Status</h2>
+                <p>Current state of your IoT infrastructure</p>
+            </div>
+            <div class="status-grid">
+                <div class="status-card">
+                    <div class="status-card-icon">📟</div>
+                    <div class="status-card-value" id="st-device">—</div>
+                    <div class="status-card-label">Device Status</div>
+                </div>
+                <div class="status-card">
+                    <div class="status-card-icon">⚡</div>
+                    <div class="status-card-value" id="st-power">— W</div>
+                    <div class="status-card-label">Current Power</div>
+                </div>
+                <div class="status-card">
+                    <div class="status-card-icon">🌡️</div>
+                    <div class="status-card-value" id="st-temp">— °C</div>
+                    <div class="status-card-label">Temperature</div>
+                </div>
+                <div class="status-card">
+                    <div class="status-card-icon">🖥️</div>
+                    <div class="status-card-value status-online" id="st-api">● Online</div>
+                    <div class="status-card-label">Backend API</div>
+                </div>
+            </div>
+            <div class="info-bar" style="margin-top:16px; justify-content:center;">
+                <span id="st-timestamp">Last updated: —</span>
+            </div>
+        </section>
+
+        <!-- ====== FOOTER ====== -->
+        <footer class="footer">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <h3>⚡ PowerPulse</h3>
+                    <p>A hybrid edge–cloud IoT monitoring and control platform. Designed for real-time energy analytics,
+                        thermal safety monitoring, and remote hardware control using ESP8266 microcontrollers and a
+                        Spring Boot backend deployed on AWS.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>Dashboards</h4>
+                    <a href="/energy.html">⚡ Energy Monitoring</a>
+                    <a href="/temperature.html">🌡️ Temperature Monitor</a>
+                    <a href="/control.html">🎛️ Device Control</a>
+                </div>
+                <div class="footer-col">
+                    <h4>API Endpoints</h4>
+                    <a href="/api/energy/latest">/api/energy/latest</a>
+                    <a href="/api/temperature/latest">/api/temperature/latest</a>
+                    <a href="/api/device/status">/api/device/status</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>© 2026 PowerPulse — Hybrid Edge–Cloud IoT Platform</span>
+                <div class="tech-badges">
+                    <span class="tech-badge">ESP8266</span>
+                    <span class="tech-badge">Spring Boot</span>
+                    <span class="tech-badge">Maven</span>
+                    <span class="tech-badge">Chart.js</span>
+                    <span class="tech-badge">AWS EC2</span>
+                </div>
+            </div>
+        </footer>
+
+    </main>
+
+    <script>
+        async function loadStatus() {
+            let apiOnline = true;
+
+            const [energy, temp, device] = await Promise.all([
+                fetchJSON('/api/energy/latest'),
+                fetchJSON('/api/temperature/latest'),
+                fetchJSON('/api/device/status')
+            ]);
+
+            // Power
+            const stPower = document.getElementById('st-power');
+            if (energy && energy.status !== 'NO_DATA') {
+                stPower.textContent = (energy.power?.toFixed(1) ?? '0') + ' W';
+            } else {
+                stPower.textContent = '— W';
+            }
+
+            // Temperature
+            const stTemp = document.getElementById('st-temp');
+            if (temp && temp.status !== 'NO_DATA') {
+                stTemp.textContent = (temp.temperature?.toFixed(1) ?? '0') + ' °C';
+            } else {
+                stTemp.textContent = '— °C';
+            }
+
+            // Device
+            const stDevice = document.getElementById('st-device');
+            if (device) {
+                if (device.deviceOnline) {
+                    stDevice.innerHTML = '<span class="status-online">● Online</span>';
+                } else {
+                    stDevice.innerHTML = '<span class="status-offline">● Offline</span>';
+                }
+            } else {
+                stDevice.innerHTML = '<span class="status-offline">● Offline</span>';
+                apiOnline = false;
+            }
+
+            // API status
+            const stApi = document.getElementById('st-api');
+            if (apiOnline && (energy || temp || device)) {
+                stApi.innerHTML = '<span class="status-online">● Online</span>';
+            } else {
+                stApi.innerHTML = '<span class="status-offline">● Offline</span>';
+            }
+
+            document.getElementById('st-timestamp').textContent = 'Last updated: ' + new Date().toLocaleTimeString();
+        }
+
+        loadStatus();
+        setInterval(loadStatus, 3000);
+    </script>
+</body>
+
+</html>
